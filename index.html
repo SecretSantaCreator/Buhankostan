@@ -2,18 +2,28 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="screen-orientation" content="landscape">
   <title>Буханкостан</title>
-  
+
   <style>
-    body { margin: 0; padding: 0; background: #222; overflow: hidden; }
-    canvas { display: block; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: #222;
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none;
+    }
+    canvas { display: block; touch-action: none; }
   </style>
 </head>
 <body>
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <script>
-    const WORLD_WIDTH = 3000; 
+    const WORLD_WIDTH = 3000;
     const GROUND_TOP = 380;
     const MAX_HEALTH = 3;
 
@@ -22,24 +32,24 @@
         name: 'Поля Буханкостана',
         skyColor: 0x87CEEB,
         ground: [
-          { x: 200, y: 380, w: 400 },   
-          { x: 450, y: 340, w: 100 },   
-          { x: 550, y: 300, w: 100 },   
-          { x: 650, y: 340, w: 100 },   
-          { x: 850, y: 380, w: 300 },   
-          { x: 1150, y: 350, w: 100 },  
-          { x: 1450, y: 380, w: 600 },  
-          { x: 1950, y: 330, w: 200 },  
-          { x: 2100, y: 280, w: 100 },  
-          { x: 2350, y: 380, w: 650 }   
+          { x: 200, y: 380, w: 400 },
+          { x: 450, y: 340, w: 100 },
+          { x: 550, y: 300, w: 100 },
+          { x: 650, y: 340, w: 100 },
+          { x: 850, y: 380, w: 300 },
+          { x: 1150, y: 350, w: 100 },
+          { x: 1450, y: 380, w: 600 },
+          { x: 1950, y: 330, w: 200 },
+          { x: 2100, y: 280, w: 100 },
+          { x: 2350, y: 380, w: 650 }
         ],
         platforms: [
-          { x: 1050, y: 300, w: 120 }, 
+          { x: 1050, y: 300, w: 120 },
           { x: 1700, y: 280, w: 150 },
           { x: 2700, y: 250, w: 150 },
         ],
         breakables: [
-          { x: 2200, y: 280, w: 100 }, 
+          { x: 2200, y: 280, w: 100 },
           { x: 2450, y: 280, w: 100 }
         ],
         movingPlatforms: [
@@ -55,9 +65,9 @@
           { x: 1800, y: 200, rangeY: 60 }
         ],
         foods: [
-          { x: 550,  y: 240, type: 'cheese' }, 
+          { x: 550,  y: 240, type: 'cheese' },
           { x: 1450, y: 230, type: 'bread'  },
-          { x: 2100, y: 220, type: 'cheese' }, 
+          { x: 2100, y: 220, type: 'cheese' },
           { x: 2800, y: 200, type: 'bread'  },
         ],
       },
@@ -65,15 +75,15 @@
         name: 'Сырные холмы',
         skyColor: 0xA8D8EA,
         ground: [
-          { x: 200, y: 380, w: 400 },   
-          { x: 400, y: 340, w: 100 },   
-          { x: 500, y: 300, w: 150 },   
-          { x: 650, y: 340, w: 100 },   
-          { x: 900, y: 380, w: 400 },   
-          { x: 1600, y: 380, w: 600 },  
-          { x: 2200, y: 330, w: 200 },  
-          { x: 2300, y: 280, w: 100 },  
-          { x: 2600, y: 380, w: 400 }   
+          { x: 200, y: 380, w: 400 },
+          { x: 400, y: 340, w: 100 },
+          { x: 500, y: 300, w: 150 },
+          { x: 650, y: 340, w: 100 },
+          { x: 900, y: 380, w: 400 },
+          { x: 1600, y: 380, w: 600 },
+          { x: 2200, y: 330, w: 200 },
+          { x: 2300, y: 280, w: 100 },
+          { x: 2600, y: 380, w: 400 }
         ],
         platforms: [
           { x: 500,  y: 240, w: 120 },
@@ -162,7 +172,7 @@
       '🎁 Твой подарок ждёт тебя:\n\n' +
       '📍 На шкафу за коробкой из-под Гарольда!';
 
-    const STORY_TEXT = 
+    const STORY_TEXT =
       "Давным-давно, в далекой стране Буханкостане жил себе и не тужил народ буханочек. " +
       "Они спокойно и радостно буханировали на лужайках, кушоли хлебовое и сырное, пили водически и никакого суесыда. " +
       "Но настали темные времена: племена попожмякеров и попошлёпперов объединились, чтобы покорить Буханкостан. " +
@@ -170,6 +180,28 @@
       "Но осталась одна храбрая Буханочка, которая решила положить конец этому беспределу и снова захватить замок Вкусни, " +
       "стать Главным Буханком и установить мир и беханирование во всем Буханкостане!\n\n" +
       "И отправилась Буханочка в путь против супостатов попожмяковых…";
+
+    // ---- Попытка развернуть на весь экран и залочить ландшафт ----
+    function tryFullscreen() {
+      try {
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen ||
+                    el.mozRequestFullScreen || el.msRequestFullscreen;
+        if (req) {
+          const p = req.call(el);
+          const lockLandscape = () => {
+            if (screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock('landscape').catch(() => {});
+            }
+          };
+          if (p && p.then) {
+            p.then(lockLandscape).catch(() => {});
+          } else {
+            lockLandscape();
+          }
+        }
+      } catch (e) { /* ignore */ }
+    }
 
     // ==========================================
     // СЦЕНА 1: ВСТУПЛЕНИЕ
@@ -182,7 +214,7 @@
       preload() {
         this.load.audio('music2', 'music2.mp3');
         this.load.audio('music3', 'music3.mp3');
-        this.load.image('scrollImg', 'pic25.png'); 
+        this.load.image('scrollImg', 'pic25.png');
       }
 
       create() {
@@ -191,15 +223,15 @@
         scroll.setDisplaySize(620, 430);
 
         const maskShape = this.make.graphics();
-        maskShape.fillRect(250, 80, 300, 270); 
+        maskShape.fillRect(250, 80, 300, 270);
         const mask = maskShape.createGeometryMask();
 
         const story = this.add.text(400, 500, STORY_TEXT, {
           fontSize: '20px',
-          fill: '#000000', 
+          fill: '#000000',
           fontStyle: 'bold',
           align: 'center',
-          wordWrap: { width: 300 }, 
+          wordWrap: { width: 300 },
           lineSpacing: 8
         }).setOrigin(0.5, 0);
         story.setMask(mask);
@@ -214,7 +246,7 @@
 
         this.tweens.add({
           targets: story,
-          y: -1000, 
+          y: -1000,
           duration: musicDurationMs,
           ease: 'Linear'
         });
@@ -228,8 +260,8 @@
       showStartButton() {
         const btnBg = this.add.rectangle(400, 380, 200, 60, 0x8B4513).setInteractive();
         btnBg.setStrokeStyle(3, 0x3b2313);
-        
-        const btnText = this.add.text(400, 380, 'В путь!', {
+
+        const btnText = this.add.text(400, 380, 'В бой!', {
           fontSize: '32px', fill: '#FFD700', fontStyle: 'bold'
         }).setOrigin(0.5);
 
@@ -239,14 +271,98 @@
         });
 
         btnBg.on('pointerdown', () => {
+          tryFullscreen();
           this.bgm2.stop();
+          this.scene.start('HowToScene');
+        });
+      }
+    }
+
+    // ==========================================
+    // СЦЕНА 2: ОБУЧЕНИЕ (КАК ИГРАТЬ)
+    // ==========================================
+    class HowToScene extends Phaser.Scene {
+      constructor() {
+        super('HowToScene');
+      }
+
+      create() {
+        this.add.rectangle(400, 225, 800, 450, 0x2b1d14);
+
+        this.add.text(400, 30, 'КАК ИГРАТЬ', {
+          fontSize: '28px', fill: '#FFD700', fontStyle: 'bold'
+        }).setOrigin(0.5);
+
+        // --- Левая колонка: движение ---
+        const bLeft = this.add.circle(150, 105, 30, 0x333333, 0.95);
+        bLeft.setStrokeStyle(2, 0xffffff);
+        this.add.text(150, 105, '◀', { fontSize: '26px', fill: '#fff' }).setOrigin(0.5);
+
+        const bRight = this.add.circle(225, 105, 30, 0x333333, 0.95);
+        bRight.setStrokeStyle(2, 0xffffff);
+        this.add.text(225, 105, '▶', { fontSize: '26px', fill: '#fff' }).setOrigin(0.5);
+
+        this.add.text(187, 150, 'Движение влево / вправо', {
+          fontSize: '14px', fill: '#ddd'
+        }).setOrigin(0.5);
+
+        const bJump = this.add.circle(150, 205, 30, 0x333333, 0.95);
+        bJump.setStrokeStyle(2, 0xffffff);
+        this.add.text(150, 205, '↑', { fontSize: '26px', fill: '#fff' }).setOrigin(0.5);
+
+        this.add.text(150, 248, 'Прыжок', {
+          fontSize: '14px', fill: '#ddd'
+        }).setOrigin(0.5);
+
+        // --- Правая колонка: удар ---
+        const bPaw = this.add.circle(610, 105, 36, 0x333333, 0.95);
+        bPaw.setStrokeStyle(2, 0xffffff);
+        this.add.text(610, 105, '🐾', { fontSize: '26px' }).setOrigin(0.5);
+
+        this.add.text(665, 95, 'Удар', {
+          fontSize: '18px', fill: '#fff', fontStyle: 'bold'
+        }).setOrigin(0, 0.5);
+        this.add.text(665, 120, '«Окорочьком»', {
+          fontSize: '16px', fill: '#FFD700', fontStyle: 'bold'
+        }).setOrigin(0, 0.5);
+
+        // Полоска перезарядки
+        this.add.rectangle(610, 190, 80, 12, 0x000000, 0.85).setStrokeStyle(2, 0xffffff);
+        this.add.rectangle(570, 190, 80, 8, 0x00FF00).setOrigin(0, 0.5);
+
+        this.add.text(665, 190, 'Перезарядка удара', {
+          fontSize: '14px', fill: '#ddd'
+        }).setOrigin(0, 0.5);
+
+        // --- Нижний блок: жизни, еда, враги ---
+        this.add.text(400, 285, '♥ ♥ ♥  — жизни (3 штуки)', {
+          fontSize: '17px', fill: '#ff3355', fontStyle: 'bold'
+        }).setOrigin(0.5);
+
+        this.add.text(400, 320, '🧀 и 🍞 — аптечки, восстанавливают жизнь (+1)', {
+          fontSize: '16px', fill: '#FFD700'
+        }).setOrigin(0.5);
+
+        this.add.text(400, 355, 'Руки: ударь два раза! Не дай пожмякать Буханочку!', {
+          fontSize: '15px', fill: '#fff', align: 'center', wordWrap: { width: 720 }
+        }).setOrigin(0.5);
+
+        // --- Кнопка "Поехали!" ---
+        const btnBg = this.add.rectangle(400, 410, 220, 48, 0x8B4513).setInteractive();
+        btnBg.setStrokeStyle(3, 0x3b2313);
+        this.add.text(400, 410, 'Поехали!', {
+          fontSize: '26px', fill: '#FFD700', fontStyle: 'bold'
+        }).setOrigin(0.5);
+
+        btnBg.on('pointerdown', () => {
+          tryFullscreen();
           this.scene.start('GameScene', { level: 0 });
         });
       }
     }
 
     // ==========================================
-    // СЦЕНА 2: ИГРА
+    // СЦЕНА 3: ИГРА
     // ==========================================
     class GameScene extends Phaser.Scene {
       constructor() {
@@ -275,7 +391,7 @@
         this.load.image('cheese',      'pic22.png');
         this.load.image('bread',       'pic23.png');
         this.load.image('castle',      'pic24.png');
-        
+
         this.load.audio('bgm',    'music1.mp3');
         this.load.audio('music4', 'music4.mp3');
       }
@@ -309,7 +425,7 @@
         this.cameras.main.setBounds(0, 0, WORLD_WIDTH, 450);
 
         this.add.rectangle(400, 225, 800, 450, level.skyColor).setScrollFactor(0);
-        this.add.rectangle(WORLD_WIDTH / 2, 420, WORLD_WIDTH, 60, 0x2b1d14); 
+        this.add.rectangle(WORLD_WIDTH / 2, 420, WORLD_WIDTH, 60, 0x2b1d14);
 
         for (let i = 0; i < 15; i++) {
           const x = Phaser.Math.Between(0, WORLD_WIDTH);
@@ -334,10 +450,10 @@
         level.ground.forEach(seg => {
           const g = this.add.rectangle(seg.x, seg.y + 35, seg.w, 70, 0x8B5A2B);
           this.physics.add.existing(g, true);
-          g.setData('minX', seg.x - seg.w/2 + 30); 
+          g.setData('minX', seg.x - seg.w/2 + 30);
           g.setData('maxX', seg.x + seg.w/2 - 30);
           this.grounds.push(g);
-          this.add.rectangle(seg.x, seg.y + 5, seg.w, 10, 0x4CAF50); 
+          this.add.rectangle(seg.x, seg.y + 5, seg.w, 10, 0x4CAF50);
         });
 
         this.player = this.physics.add.sprite(100, 300, 'buh');
@@ -359,7 +475,7 @@
         level.platforms.forEach(p => {
           const plat = this.staticPlats.create(p.x, p.y, 'platform');
           plat.setDisplaySize(p.w, 30);
-          plat.refreshBody(); 
+          plat.refreshBody();
         });
         this.physics.add.collider(this.player, this.staticPlats);
 
@@ -383,35 +499,32 @@
           }
         });
 
-        // --- Движущиеся платформы (ПОЛНОСТЬЮ ИСПРАВЛЕНЫ) ---
+        // --- Движущиеся платформы ---
         this.movingPlats = this.physics.add.group({ allowGravity: false, immovable: true });
         level.movingPlatforms.forEach(p => {
-          // Создаем идеальный невидимый физический прямоугольник
           const platBody = this.add.rectangle(p.x, p.y, p.w, 30, 0x000000, 0);
           this.physics.add.existing(platBody);
           platBody.body.setAllowGravity(false);
           platBody.body.setImmovable(true);
-          
-          // Создаем визуальную картинку и накладываем ее поверх
+
           const platImg = this.add.image(p.x, p.y, 'platform').setDisplaySize(p.w, 30);
-          
+
           platBody.setData('img', platImg);
           platBody.setData('prevX', p.x);
           platBody.setData('prevY', p.y);
-          
-          this.movingPlats.add(platBody); 
-          
-          // Твиним (двигаем) ОБА объекта одновременно
-          const tweenConfig = { 
-            targets: [platBody, platImg], 
-            yoyo: true, 
-            repeat: -1, 
-            duration: p.speed || 2000, 
-            ease: 'Sine.easeInOut' 
+
+          this.movingPlats.add(platBody);
+
+          const tweenConfig = {
+            targets: [platBody, platImg],
+            yoyo: true,
+            repeat: -1,
+            duration: p.speed || 2000,
+            ease: 'Sine.easeInOut'
           };
           if (p.axis === 'y') tweenConfig.y = p.y + (p.range || 100);
           else tweenConfig.x = p.x + (p.range || 150);
-          
+
           this.tweens.add(tweenConfig);
         });
         this.physics.add.collider(this.player, this.movingPlats);
@@ -423,7 +536,7 @@
           h.body.setSize(70, 70, true);
           h.setCollideWorldBounds(true);
           h.setData('hp', 2);
-          
+
           let currentSeg = null;
           level.ground.forEach(seg => {
              if (s.x >= seg.x - seg.w/2 && s.x <= seg.x + seg.w/2) currentSeg = seg;
@@ -445,7 +558,7 @@
           fh.setData('startY', s.y);
           fh.setData('rangeY', s.rangeY || 80);
           fh.setData('hp', 2);
-          
+
           fh.balloon = this.add.circle(s.x, s.y - 50, 18, 0xFF0000);
           fh.balloon.setStrokeStyle(2, 0x990000);
           fh.balloon.setDepth(-1);
@@ -477,11 +590,17 @@
         this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
         this.cursors = this.input.keyboard.createCursorKeys();
 
-        this.createButton(this, 70, 390, '◀', () => this.leftPressed = true, () => this.leftPressed = false);
-        this.createButton(this, 160, 390, '▶', () => this.rightPressed = true, () => this.rightPressed = false);
-        this.createButton(this, 115, 300, '↑', () => this.jumpPressed = true, () => this.jumpPressed = false);
-        this.pawBtn = this.createButton(this, 720, 390, '🐾', () => this.attackPressed = true, () => this.attackPressed = false, 45);
+        // ======================================================
+        // НОВАЯ РАСКЛАДКА КНОПОК (мобильная)
+        //   Слева внизу:  ◀ ▶  (горизонтально)
+        //   Справа:       ↑  над  🐾  (вертикально)
+        // ======================================================
+        this.createButton(this, 70, 390, '◀', () => this.leftPressed = true, () => this.leftPressed = false, 35);
+        this.createButton(this, 160, 390, '▶', () => this.rightPressed = true, () => this.rightPressed = false, 35);
+        this.createButton(this, 720, 250, '↑', () => this.jumpPressed = true, () => this.jumpPressed = false, 38);
+        this.pawBtn = this.createButton(this, 720, 380, '🐾', () => this.attackPressed = true, () => this.attackPressed = false, 45);
 
+        // Полоска перезарядки — над кнопкой удара
         this.add.rectangle(720, 320, 80, 12, 0x000000, 0.8).setScrollFactor(0);
         this.cooldownBarFill = this.add.rectangle(680, 320, 80, 8, 0x00FF00).setOrigin(0, 0.5).setScrollFactor(0);
 
@@ -527,10 +646,10 @@
       collectFood(playerObj, food) {
         if (this.levelComplete) return;
         if (this.health >= MAX_HEALTH) return;
-        
+
         this.health++;
         this.updateHearts();
-        
+
         this.tweens.add({
           targets: food, y: food.y - 50, alpha: 0, scale: food.scale * 1.5, duration: 300,
           onComplete: () => food.destroy()
@@ -544,7 +663,7 @@
         const x = Phaser.Math.Between(50, 750);
         const y = Phaser.Math.Between(50, 300);
         const colors = [0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0xff00ff, 0x00ffff, 0xffa500];
-        
+
         const particles = this.add.particles(x, y, 'fireworkParticle', {
           speed: { min: 100, max: 250 }, angle: { min: 0, max: 360 },
           scale: { start: 1, end: 0 }, alpha: { start: 1, end: 0 },
@@ -668,55 +787,54 @@
           if (!h || !h.active) return;
           const dx = this.player.x - h.x;
           let vx = 0;
-          
+
           if (Math.abs(dx) < 400) {
             vx = dx > 0 ? 70 : -70;
           }
-          
+
           if (vx > 0 && h.x >= h.getData('maxX')) vx = 0;
           else if (vx < 0 && h.x <= h.getData('minX')) vx = 0;
 
           h.setVelocityX(vx);
-          // ИСПРАВЛЕНО: Теперь руки смотрят ладонью вперед
           if (vx !== 0) h.setFlipX(vx > 0);
         });
 
         this.flyingHands.children.iterate(fh => {
           if (!fh || !fh.active) return;
-          
+
           fh.y = fh.getData('startY') + Math.sin(time * 0.003) * fh.getData('rangeY');
-          
+
           if (fh.balloon) {
             fh.balloon.x = fh.x;
             fh.balloon.y = fh.y - 50;
             fh.balloon.x += Math.cos(time * 0.005) * 5;
           }
-          
+
           const dx = this.player.x - fh.x;
-          
+
           if (Math.abs(dx) < 300 && Math.abs(dx) > 15) {
              fh.x += Math.sign(dx) * 0.5;
              fh.setFlipX(dx > 0);
-             fh.body.updateFromGameObject(); 
+             fh.body.updateFromGameObject();
           }
         });
 
         if (this.attackPressed) {
           this.attackPressed = false;
-          
+
           if (time > this.attackCooldown) {
             this.attackCooldown = time + 2000;
             this.sound.play('music3');
 
             const ax = this.player.x + this.player.facing * 55;
             const ay = this.player.y;
-            
+
             const paw = this.add.image(ax, ay, 'paw').setDisplaySize(60, 60);
             paw.setAngle(this.player.facing === 1 ? 90 : -90);
             this.time.delayedCall(150, () => paw.destroy());
 
             const toHit = [];
-            
+
             this.hands.children.iterate(h => {
               if (!h || !h.active) return;
               if (Math.abs(h.x - ax) < 60 && Math.abs(h.y - ay) < 60) toHit.push(h);
@@ -729,11 +847,11 @@
 
             toHit.forEach(h => {
               let hp = h.getData('hp') - 1;
-              
+
               const bang = this.add.text(h.x, h.y, 'BANG!', {
                 fontSize: '24px', fill: '#FF0000', fontStyle: 'bold', stroke: '#FFF', strokeThickness: 4
               }).setOrigin(0.5);
-              
+
               this.tweens.add({
                 targets: bang, y: bang.y - 40, alpha: 0, scale: 1.5, duration: 300,
                 onComplete: () => bang.destroy()
@@ -759,7 +877,7 @@
       height: 450,
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
       physics: { default: 'arcade', arcade: { gravity: { y: 1000 }, debug: false } },
-      scene: [IntroScene, GameScene]
+      scene: [IntroScene, HowToScene, GameScene]
     };
 
     new Phaser.Game(config);

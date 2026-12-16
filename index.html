@@ -11,14 +11,13 @@
   <style>
     html, body {
       margin: 0; padding: 0;
-      width: 100%;
-      height: 100%;
-      height: 100dvh;
+      width: 100%; height: 100%;
       overflow: hidden;
       background: #222;
       -webkit-user-select: none; user-select: none;
       -webkit-touch-callout: none;
     }
+    body { position: fixed; inset: 0; }
     canvas { display: block; touch-action: none; }
 
     #rotateHint {
@@ -49,13 +48,20 @@
     const WORLD_WIDTH = 3000;
     const GROUND_TOP = 380;
     const MAX_HEALTH = 3;
+    const BASE_HEIGHT = 450;
 
-    // Логическая высота всегда 450, ширина подстраивается под экран
+    function getViewportSize() {
+      const w = window.innerWidth || document.documentElement.clientWidth || 1;
+      const h = window.innerHeight || document.documentElement.clientHeight || 1;
+      return { w: Math.max(1, w), h: Math.max(1, h) };
+    }
+
+    // Логическая высота всегда 450, ширина подстраивается под соотношение сторон экрана
     function getBaseWidth() {
-      const vw = window.innerWidth;
-      const vh = Math.max(1, window.innerHeight);
-      const w = Math.round(450 * (vw / vh));
-      return Math.max(600, Math.min(1500, w));
+      const { w, h } = getViewportSize();
+      const ratio = w / h;
+      const width = Math.round(BASE_HEIGHT * ratio);
+      return Phaser.Math.Clamp(width, 600, 1600);
     }
 
     const LEVELS = [
@@ -212,7 +218,6 @@
       "стать Главным Буханком и установить мир и беханирование во всем Буханкостане!\n\n" +
       "И отправилась Буханочка в путь против супостатов попожмяковых…";
 
-    // ---- Попытка развернуть на весь экран и залочить ландшафт ----
     function tryFullscreen() {
       try {
         const el = document.documentElement;
@@ -225,22 +230,17 @@
               screen.orientation.lock('landscape').catch(() => {});
             }
           };
-          if (p && p.then) {
-            p.then(lockLandscape).catch(() => {});
-          } else {
-            lockLandscape();
-          }
+          if (p && p.then) p.then(lockLandscape).catch(() => {});
+          else lockLandscape();
         }
-      } catch (e) { /* ignore */ }
+      } catch (e) {}
     }
 
     // ==========================================
     // СЦЕНА 1: ВСТУПЛЕНИЕ
     // ==========================================
     class IntroScene extends Phaser.Scene {
-      constructor() {
-        super('IntroScene');
-      }
+      constructor() { super('IntroScene'); }
 
       preload() {
         this.load.audio('music2', 'music2.mp3');
@@ -249,27 +249,18 @@
       }
 
       create() {
-        this.W = this.scale.width;
-        const cx = this.W / 2;
+        this.bgRect = this.add.rectangle(0, 225, 800, 450, 0x2b1d14);
+        this.scroll = this.add.image(0, 225, 'scrollImg');
 
-        this.bgRect = this.add.rectangle(cx, 225, this.W, 450, 0x2b1d14);
-
-        const sw = Math.min(620, this.W - 40);
-        const sh = 430 * (sw / 620);
-        this.scroll = this.add.image(cx, 225, 'scrollImg');
-        this.scroll.setDisplaySize(sw, sh);
-
-        this.mw = Math.min(300, this.W - 60);
         this.maskShape = this.make.graphics();
-        this.maskShape.fillRect(cx - this.mw / 2, 80, this.mw, 270);
         const mask = this.maskShape.createGeometryMask();
 
-        this.story = this.add.text(cx, 500, STORY_TEXT, {
+        this.story = this.add.text(0, 500, STORY_TEXT, {
           fontSize: '20px',
           fill: '#000000',
           fontStyle: 'bold',
           align: 'center',
-          wordWrap: { width: this.mw },
+          wordWrap: { width: 300 },
           lineSpacing: 8
         }).setOrigin(0.5, 0);
         this.story.setMask(mask);
@@ -289,10 +280,10 @@
           ease: 'Linear'
         });
 
+        this.handleResize();
+
         let buttonDelay = Math.max(musicDurationMs - 5000, 1000);
-        this.time.delayedCall(buttonDelay, () => {
-          this.showStartButton();
-        });
+        this.time.delayedCall(buttonDelay, () => this.showStartButton());
 
         this.scale.on('resize', this.handleResize, this);
         this.events.once('shutdown', () => {
@@ -302,8 +293,12 @@
 
       handleResize() {
         const W = this.scale.width;
+        const H = this.scale.height;
         this.W = W;
         const cx = W / 2;
+
+        const cam = this.cameras.main;
+        cam.setSize(W, H);
 
         this.bgRect.setPosition(cx, 225);
         this.bgRect.setSize(W, 450);
@@ -313,12 +308,12 @@
         this.scroll.setPosition(cx, 225);
         this.scroll.setDisplaySize(sw, sh);
 
-        this.mw = Math.min(300, W - 60);
+        const mw = Math.min(300, W - 60);
         this.maskShape.clear();
-        this.maskShape.fillRect(cx - this.mw / 2, 80, this.mw, 270);
+        this.maskShape.fillRect(cx - mw / 2, 80, mw, 270);
 
         this.story.setX(cx);
-        this.story.setWordWrapWidth(this.mw);
+        this.story.setWordWrapWidth(mw);
 
         if (this.startBtnBg) {
           this.startBtnBg.setX(cx);
@@ -327,7 +322,7 @@
       }
 
       showStartButton() {
-        const cx = this.scale.width / 2;
+        const cx = (this.W || this.scale.width) / 2;
         this.startBtnBg = this.add.rectangle(cx, 380, 200, 60, 0x8B4513).setInteractive();
         this.startBtnBg.setStrokeStyle(3, 0x3b2313);
 
@@ -349,12 +344,10 @@
     }
 
     // ==========================================
-    // СЦЕНА 2: ОБУЧЕНИЕ (КАК ИГРАТЬ)
+    // СЦЕНА 2: ОБУЧЕНИЕ
     // ==========================================
     class HowToScene extends Phaser.Scene {
-      constructor() {
-        super('HowToScene');
-      }
+      constructor() { super('HowToScene'); }
 
       preload() {
         if (!this.textures.exists('paw')) {
@@ -363,17 +356,12 @@
       }
 
       create() {
-        const W = this.scale.width;
-        const cx = W / 2;
-        this.W = W;
+        this.bgRect = this.add.rectangle(0, 225, 800, 450, 0x2b1d14);
 
-        this.bgRect = this.add.rectangle(cx, 225, W, 450, 0x2b1d14);
-
-        this.title = this.add.text(cx, 30, 'КАК ИГРАТЬ', {
+        this.title = this.add.text(0, 30, 'КАК ИГРАТЬ', {
           fontSize: '28px', fill: '#FFD700', fontStyle: 'bold'
         }).setOrigin(0.5);
 
-        // --- Левая колонка: движение ---
         const bLeft = this.add.circle(150, 105, 30, 0x333333, 0.95);
         bLeft.setStrokeStyle(2, 0xffffff);
         this.add.text(150, 105, '◀', { fontSize: '26px', fill: '#fff' }).setOrigin(0.5);
@@ -394,47 +382,40 @@
           fontSize: '14px', fill: '#ddd'
         }).setOrigin(0.5);
 
-        // --- Правая колонка: удар ---
-        const rx = W - 200;
-        this.rx = rx;
-
-        this.pawCircle = this.add.circle(rx, 105, 36, 0x333333, 0.95);
+        this.pawCircle = this.add.circle(0, 105, 36, 0x333333, 0.95);
         this.pawCircle.setStrokeStyle(2, 0xffffff);
-        this.pawIcon = this.add.image(rx, 105, 'paw');
+        this.pawIcon = this.add.image(0, 105, 'paw');
         const pawScale = (36 * 1.5) / Math.max(this.pawIcon.width, this.pawIcon.height);
         this.pawIcon.setScale(pawScale);
 
-        this.pawLabel1 = this.add.text(rx + 55, 95, 'Удар', {
+        this.pawLabel1 = this.add.text(0, 95, 'Удар', {
           fontSize: '18px', fill: '#fff', fontStyle: 'bold'
         }).setOrigin(0, 0.5);
-        this.pawLabel2 = this.add.text(rx + 55, 120, '«Окорочьком»', {
+        this.pawLabel2 = this.add.text(0, 120, '«Окорочьком»', {
           fontSize: '16px', fill: '#FFD700', fontStyle: 'bold'
         }).setOrigin(0, 0.5);
 
-        this.cdBg = this.add.rectangle(rx, 190, 80, 12, 0x000000, 0.85).setStrokeStyle(2, 0xffffff);
-        this.cdFill = this.add.rectangle(rx - 40, 190, 80, 8, 0x00FF00).setOrigin(0, 0.5);
-        this.cdLabel = this.add.text(rx + 55, 190, 'Перезарядка удара', {
+        this.cdBg = this.add.rectangle(0, 190, 80, 12, 0x000000, 0.85).setStrokeStyle(2, 0xffffff);
+        this.cdFill = this.add.rectangle(0, 190, 80, 8, 0x00FF00).setOrigin(0, 0.5);
+        this.cdLabel = this.add.text(0, 190, 'Перезарядка удара', {
           fontSize: '14px', fill: '#ddd'
         }).setOrigin(0, 0.5);
 
-        // --- Нижний блок ---
-        this.livesText = this.add.text(cx, 285, '♥ ♥ ♥  — жизни (3 штуки)', {
+        this.livesText = this.add.text(0, 285, '♥ ♥ ♥  — жизни (3 штуки)', {
           fontSize: '17px', fill: '#ff3355', fontStyle: 'bold'
         }).setOrigin(0.5);
 
-        this.foodText = this.add.text(cx, 320, '🧀 и 🍞 — аптечки, восстанавливают жизнь (+1)', {
+        this.foodText = this.add.text(0, 320, '🧀 и 🍞 — аптечки, восстанавливают жизнь (+1)', {
           fontSize: '16px', fill: '#FFD700'
         }).setOrigin(0.5);
 
-        this.handsText = this.add.text(cx, 355, 'Руки: ударь два раза! Не дай пожмякать Буханочку!', {
-          fontSize: '15px', fill: '#fff', align: 'center',
-          wordWrap: { width: Math.min(720, W - 40) }
+        this.handsText = this.add.text(0, 355, 'Руки: ударь два раза! Не дай пожмякать Буханочку!', {
+          fontSize: '15px', fill: '#fff', align: 'center', wordWrap: { width: 720 }
         }).setOrigin(0.5);
 
-        // --- Кнопка "Поехали!" ---
-        this.btnBg = this.add.rectangle(cx, 410, 220, 48, 0x8B4513).setInteractive();
+        this.btnBg = this.add.rectangle(0, 410, 220, 48, 0x8B4513).setInteractive();
         this.btnBg.setStrokeStyle(3, 0x3b2313);
-        this.btnText = this.add.text(cx, 410, 'Поехали!', {
+        this.btnText = this.add.text(0, 410, 'Поехали!', {
           fontSize: '26px', fill: '#FFD700', fontStyle: 'bold'
         }).setOrigin(0.5);
 
@@ -442,6 +423,8 @@
           tryFullscreen();
           this.scene.start('GameScene', { level: 0 });
         });
+
+        this.handleResize();
 
         this.scale.on('resize', this.handleResize, this);
         this.events.once('shutdown', () => {
@@ -451,9 +434,13 @@
 
       handleResize() {
         const W = this.scale.width;
+        const H = this.scale.height;
         this.W = W;
         const cx = W / 2;
         const rx = W - 200;
+
+        const cam = this.cameras.main;
+        cam.setSize(W, H);
 
         this.bgRect.setPosition(cx, 225);
         this.bgRect.setSize(W, 450);
@@ -481,9 +468,7 @@
     // СЦЕНА 3: ИГРА
     // ==========================================
     class GameScene extends Phaser.Scene {
-      constructor() {
-        super('GameScene');
-      }
+      constructor() { super('GameScene'); }
 
       init(data) {
         this.currentLevel = data.level || 0;
@@ -516,7 +501,7 @@
 
       create() {
         const W = this.scale.width;
-        const cx = W / 2;
+        const H = this.scale.height;
         this.W = W;
 
         if (!this.textures.exists('fireworkParticle')) {
@@ -546,7 +531,6 @@
         this.physics.world.setBounds(0, 0, WORLD_WIDTH, 600);
         this.cameras.main.setBounds(0, 0, WORLD_WIDTH, 450);
 
-        // Фон на весь экран
         this.skyRect = this.add.rectangle(0, 0, W, 450, level.skyColor)
           .setOrigin(0, 0).setScrollFactor(0);
         this.add.rectangle(WORLD_WIDTH / 2, 420, WORLD_WIDTH, 60, 0x2b1d14);
@@ -715,16 +699,13 @@
         this.cursors = this.input.keyboard.createCursorKeys();
 
         // ======================================================
-        // КНОПКИ УПРАВЛЕНИЯ (адаптивные)
-        //   Слева внизу:  ◀ ▶  (горизонтально)
-        //   Справа:       ↑  над  🐾 (вертикально)
+        // КНОПКИ УПРАВЛЕНИЯ (мобильная раскладка)
         // ======================================================
-        this.createButton(this, 70, 390, '◀', () => this.leftPressed = true, () => this.leftPressed = false, 35);
-        this.createButton(this, 160, 390, '▶', () => this.rightPressed = true, () => this.rightPressed = false, 35);
+        this.leftBtn = this.createButton(this, 70, 390, '◀', () => this.leftPressed = true, () => this.leftPressed = false, 35);
+        this.rightBtn = this.createButton(this, 160, 390, '▶', () => this.rightPressed = true, () => this.rightPressed = false, 35);
 
         this.jumpBtn = this.createButton(this, W - 80, 250, '↑', () => this.jumpPressed = true, () => {}, 38);
 
-        // Удар «Окорочьком» — с красной лапкой (pic2.png)
         this.pawBtn = this.add.circle(W - 80, 380, 45, 0x333333, 0.7).setScrollFactor(0).setInteractive();
         this.pawIcon = this.add.image(W - 80, 380, 'paw').setScrollFactor(0);
         const pawScale = (45 * 1.5) / Math.max(this.pawIcon.width, this.pawIcon.height);
@@ -733,12 +714,11 @@
         this.pawBtn.on('pointerup', () => {});
         this.pawBtn.on('pointerout', () => {});
 
-        // Полоска перезарядки — над кнопкой удара
         this.cdBarBg = this.add.rectangle(W - 80, 320, 80, 12, 0x000000, 0.8).setScrollFactor(0);
         this.cooldownBarFill = this.add.rectangle(W - 120, 320, 80, 8, 0x00FF00)
           .setOrigin(0, 0.5).setScrollFactor(0);
 
-        this.titleText = this.add.text(cx, 25, `Локация ${this.currentLevel + 1}: ${level.name}`, {
+        this.titleText = this.add.text(W / 2, 25, `Локация ${this.currentLevel + 1}: ${level.name}`, {
           fontSize: '22px', fill: '#fff', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
         }).setOrigin(0.5).setScrollFactor(0);
 
@@ -749,6 +729,8 @@
           );
         }
 
+        this.handleResize();
+
         this.scale.on('resize', this.handleResize, this);
         this.events.once('shutdown', () => {
           this.scale.off('resize', this.handleResize, this);
@@ -757,8 +739,13 @@
 
       handleResize() {
         const W = this.scale.width;
+        const H = this.scale.height;
         this.W = W;
         const cx = W / 2;
+
+        const cam = this.cameras.main;
+        cam.setSize(W, H);
+        cam.setBounds(0, 0, WORLD_WIDTH, 450);
 
         if (this.skyRect) this.skyRect.setSize(W, 450);
         if (this.titleText) this.titleText.setX(cx);
@@ -773,7 +760,7 @@
         if (this.cdBarBg) this.cdBarBg.setPosition(W - 80, 320);
         if (this.cooldownBarFill) this.cooldownBarFill.setPosition(W - 120, 320);
 
-        if (this.finishOverlay) this.finishOverlay.setX(cx);
+        if (this.finishOverlay) this.finishOverlay.setPosition(cx, 225);
       }
 
       drawFlag(scene, fx) {
@@ -820,7 +807,8 @@
       }
 
       spawnFirework() {
-        const x = Phaser.Math.Between(50, Math.max(100, this.W - 50));
+        const W = this.W || 800;
+        const x = Phaser.Math.Between(50, Math.max(100, W - 50));
         const y = Phaser.Math.Between(50, 300);
         const colors = [0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0xff00ff, 0x00ffff, 0xffa500];
 
@@ -1055,8 +1043,11 @@
     const config = {
       type: Phaser.AUTO,
       width: getBaseWidth(),
-      height: 450,
-      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      height: BASE_HEIGHT,
+      scale: {
+        mode: Phaser.Scale.FIT,
+        autoCenter: Phaser.Scale.CENTER_BOTH
+      },
       input: { activePointers: 3 },
       physics: { default: 'arcade', arcade: { gravity: { y: 1000 }, debug: false } },
       scene: [IntroScene, HowToScene, GameScene]
@@ -1064,20 +1055,61 @@
 
     const game = new Phaser.Game(config);
 
-    // ---- Динамическая ширина под экран (без полей) ----
+    // ---- Адаптация логической ширины под экран ----
     let resizeTimer = null;
-    function applyViewportSize() {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => {
-        const w = getBaseWidth();
-        if (game && game.scale && Math.abs(game.scale.width - w) > 1) {
-          game.scale.resize(w, 450);
-          game.scale.refresh();
-        }
-      }, 150);
+
+    function relayoutScenes() {
+      if (!game || !game.scene) return;
+      try {
+        game.scene.getScenes(true).forEach(scene => {
+          if (scene && typeof scene.handleResize === 'function') {
+            scene.handleResize();
+          }
+        });
+      } catch (e) {}
     }
-    window.addEventListener('resize', applyViewportSize);
-    window.addEventListener('orientationchange', () => setTimeout(applyViewportSize, 300));
+
+    function applyViewportSize() {
+      if (!game || !game.scale) return;
+      const w = getBaseWidth();
+      const sm = game.scale;
+      let curW = (sm.gameSize && sm.gameSize.width) || sm.width;
+
+      if (Math.abs(curW - w) > 1) {
+        try {
+          if (typeof sm.setGameSize === 'function') {
+            sm.setGameSize(w, BASE_HEIGHT);
+          } else if (typeof sm.resize === 'function') {
+            sm.resize(w, BASE_HEIGHT);
+          }
+        } catch (e) {
+          try { if (typeof sm.resize === 'function') sm.resize(w, BASE_HEIGHT); } catch (e2) {}
+        }
+
+        try { if (typeof sm.refresh === 'function') sm.refresh(); } catch (e) {}
+        try { if (typeof sm.updateScale === 'function') sm.updateScale(); } catch (e) {}
+        try { if (typeof sm.updateBounds === 'function') sm.updateBounds(); } catch (e) {}
+        try { if (typeof sm.updateCenter === 'function') sm.updateCenter(); } catch (e) {}
+
+        relayoutScenes();
+      }
+    }
+
+    function scheduleResize() {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(applyViewportSize, 120);
+    }
+
+    window.addEventListener('resize', scheduleResize);
+    window.addEventListener('orientationchange', () => setTimeout(scheduleResize, 250));
+    document.addEventListener('fullscreenchange', () => setTimeout(scheduleResize, 200));
+    document.addEventListener('webkitfullscreenchange', () => setTimeout(scheduleResize, 200));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', scheduleResize);
+    }
+
+    // На случай, если страница загрузилась до применения размеров вьюпорта
+    setTimeout(applyViewportSize, 200);
   </script>
 </body>
 </html>

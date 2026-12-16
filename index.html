@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Буханкостан</title>
+  
+  <style>
+    body { margin: 0; padding: 0; background: #222; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+  <script>
+    const WORLD_WIDTH = 3000; 
+    const GROUND_TOP = 380;
+    const MAX_HEALTH = 3;
+
+    const LEVELS = [
+      {
+        name: 'Поля Буханкостана',
+        skyColor: 0x87CEEB,
+        ground: [
+          { x: 200, y: 380, w: 400 },   
+          { x: 450, y: 340, w: 100 },   
+          { x: 550, y: 300, w: 100 },   
+          { x: 650, y: 340, w: 100 },   
+          { x: 850, y: 380, w: 300 },   
+          { x: 1150, y: 350, w: 100 },  
+          { x: 1450, y: 380, w: 600 },  
+          { x: 1950, y: 330, w: 200 },  
+          { x: 2100, y: 280, w: 100 },  
+          { x: 2350, y: 380, w: 650 }   
+        ],
+        platforms: [
+          { x: 1050, y: 300, w: 120 }, 
+          { x: 1700, y: 280, w: 150 },
+          { x: 2700, y: 250, w: 150 },
+        ],
+        breakables: [
+          { x: 2200, y: 280, w: 100 }, 
+          { x: 2450, y: 280, w: 100 }
+        ],
+        movingPlatforms: [
+          { x: 1350, y: 300, w: 120, axis: 'y', range: 100, speed: 2000 }
+        ],
+        hands: [
+          { x: 300,  y: 300 },
+          { x: 850,  y: 300 },
+          { x: 1500, y: 300 },
+          { x: 2600, y: 300 }
+        ],
+        flyingHands: [
+          { x: 1800, y: 200, rangeY: 60 }
+        ],
+        foods: [
+          { x: 550,  y: 240, type: 'cheese' }, 
+          { x: 1450, y: 230, type: 'bread'  },
+          { x: 2100, y: 220, type: 'cheese' }, 
+          { x: 2800, y: 200, type: 'bread'  },
+        ],
+      },
+      {
+        name: 'Сырные холмы',
+        skyColor: 0xA8D8EA,
+        ground: [
+          { x: 200, y: 380, w: 400 },   
+          { x: 400, y: 340, w: 100 },   
+          { x: 500, y: 300, w: 150 },   
+          { x: 650, y: 340, w: 100 },   
+          { x: 900, y: 380, w: 400 },   
+          { x: 1600, y: 380, w: 600 },  
+          { x: 2200, y: 330, w: 200 },  
+          { x: 2300, y: 280, w: 100 },  
+          { x: 2600, y: 380, w: 400 }   
+        ],
+        platforms: [
+          { x: 500,  y: 240, w: 120 },
+          { x: 1150, y: 250, w: 150 },
+          { x: 1700, y: 300, w: 120 },
+          { x: 2050, y: 220, w: 150 },
+          { x: 2700, y: 280, w: 150 },
+        ],
+        breakables: [
+          { x: 900, y: 310, w: 80 },
+          { x: 1000, y: 310, w: 80 },
+          { x: 2000, y: 300, w: 100 }
+        ],
+        movingPlatforms: [
+          { x: 500, y: 180, w: 100, axis: 'x', range: 150, speed: 2500 },
+          { x: 1450, y: 250, w: 100, axis: 'y', range: 120, speed: 2000 }
+        ],
+        hands: [
+          { x: 300,  y: 300 },
+          { x: 850,  y: 300 },
+          { x: 1500, y: 300 },
+          { x: 2300, y: 300 },
+          { x: 2800, y: 300 }
+        ],
+        flyingHands: [
+          { x: 600, y: 200, rangeY: 80 },
+          { x: 1800, y: 180, rangeY: 100 }
+        ],
+        foods: [
+          { x: 850,  y: 220, type: 'bread'  },
+          { x: 1300, y: 200, type: 'cheese' },
+          { x: 2300, y: 220, type: 'bread'  },
+          { x: 2900, y: 240, type: 'cheese' },
+        ],
+      },
+      {
+        name: 'Подступы к Замку',
+        skyColor: 0xFFB6A0,
+        ground: [
+          { x: 200, y: 380, w: 400 },
+          { x: 700, y: 380, w: 300 },
+          { x: 1400, y: 380, w: 400 },
+          { x: 2000, y: 380, w: 300 },
+          { x: 2700, y: 380, w: 600 }
+        ],
+        platforms: [
+          { x: 475,  y: 320, w: 80 },
+          { x: 1000, y: 280, w: 100 },
+          { x: 1400, y: 220, w: 120 },
+          { x: 1800, y: 250, w: 100 },
+          { x: 2300, y: 280, w: 100 },
+        ],
+        breakables: [
+          { x: 700, y: 300, w: 80 },
+          { x: 780, y: 300, w: 80 },
+          { x: 2000, y: 280, w: 80 },
+          { x: 2080, y: 280, w: 80 }
+        ],
+        movingPlatforms: [
+          { x: 1100, y: 220, w: 120, axis: 'y', range: 140, speed: 1800 },
+          { x: 1700, y: 300, w: 120, axis: 'x', range: 180, speed: 2200 },
+          { x: 2200, y: 200, w: 100, axis: 'y', range: 100, speed: 1500 }
+        ],
+        hands: [
+          { x: 300,  y: 300 },
+          { x: 600,  y: 300 },
+          { x: 1300, y: 300 },
+          { x: 1900, y: 300 },
+          { x: 2800, y: 300 }
+        ],
+        flyingHands: [
+          { x: 400, y: 150, rangeY: 60 },
+          { x: 1200, y: 180, rangeY: 80 },
+          { x: 2100, y: 150, rangeY: 90 }
+        ],
+        foods: [
+          { x: 800,  y: 200, type: 'cheese' },
+          { x: 1400, y: 170, type: 'bread'  },
+          { x: 2300, y: 220, type: 'cheese' },
+          { x: 2800, y: 240, type: 'bread'  },
+        ],
+      },
+    ];
+
+    const GIFT_TEXT =
+      '🎁 Твой подарок ждёт тебя:\n\n' +
+      '📍 На шкафу за коробкой из-под Гарольда!';
+
+    const STORY_TEXT = 
+      "Давным-давно, в далекой стране Буханкостане жил себе и не тужил народ буханочек. " +
+      "Они спокойно и радостно буханировали на лужайках, кушоли хлебовое и сырное, пили водически и никакого суесыда. " +
+      "Но настали темные времена: племена попожмякеров и попошлёпперов объединились, чтобы покорить Буханкостан. " +
+      "Многие буханочки были тогда пожмяканы и отпопошлепаны …. " +
+      "Но осталась одна храбрая Буханочка, которая решила положить конец этому беспределу и снова захватить замок Вкусни, " +
+      "стать Главным Буханком и установить мир и беханирование во всем Буханкостане!\n\n" +
+      "И отправилась Буханочка в путь против супостатов попожмяковых…";
+
+    // ==========================================
+    // СЦЕНА 1: ВСТУПЛЕНИЕ
+    // ==========================================
+    class IntroScene extends Phaser.Scene {
+      constructor() {
+        super('IntroScene');
+      }
+
+      preload() {
+        this.load.audio('music2', 'music2.mp3');
+        this.load.audio('music3', 'music3.mp3');
+        this.load.image('scrollImg', 'pic25.png'); 
+      }
+
+      create() {
+        this.add.rectangle(400, 225, 800, 450, 0x2b1d14);
+        const scroll = this.add.image(400, 225, 'scrollImg');
+        scroll.setDisplaySize(620, 430);
+
+        const maskShape = this.make.graphics();
+        maskShape.fillRect(250, 80, 300, 270); 
+        const mask = maskShape.createGeometryMask();
+
+        const story = this.add.text(400, 500, STORY_TEXT, {
+          fontSize: '20px',
+          fill: '#000000', 
+          fontStyle: 'bold',
+          align: 'center',
+          wordWrap: { width: 300 }, 
+          lineSpacing: 8
+        }).setOrigin(0.5, 0);
+        story.setMask(mask);
+
+        this.bgm2 = this.sound.add('music2', { loop: false, volume: 0.6 });
+        this.bgm2.play();
+
+        let musicDurationMs = this.bgm2.duration * 1000;
+        if (!musicDurationMs || isNaN(musicDurationMs) || musicDurationMs <= 0) {
+          musicDurationMs = 40000;
+        }
+
+        this.tweens.add({
+          targets: story,
+          y: -1000, 
+          duration: musicDurationMs,
+          ease: 'Linear'
+        });
+
+        let buttonDelay = Math.max(musicDurationMs - 5000, 1000);
+        this.time.delayedCall(buttonDelay, () => {
+          this.showStartButton();
+        });
+      }
+
+      showStartButton() {
+        const btnBg = this.add.rectangle(400, 380, 200, 60, 0x8B4513).setInteractive();
+        btnBg.setStrokeStyle(3, 0x3b2313);
+        
+        const btnText = this.add.text(400, 380, 'В путь!', {
+          fontSize: '32px', fill: '#FFD700', fontStyle: 'bold'
+        }).setOrigin(0.5);
+
+        this.tweens.add({
+          targets: [btnBg, btnText],
+          scaleX: 1.1, scaleY: 1.1, duration: 800, yoyo: true, repeat: -1
+        });
+
+        btnBg.on('pointerdown', () => {
+          this.bgm2.stop();
+          this.scene.start('GameScene', { level: 0 });
+        });
+      }
+    }
+
+    // ==========================================
+    // СЦЕНА 2: ИГРА
+    // ==========================================
+    class GameScene extends Phaser.Scene {
+      constructor() {
+        super('GameScene');
+      }
+
+      init(data) {
+        this.currentLevel = data.level || 0;
+      }
+
+      preload() {
+        this.load.image('buh',         'pic1.png');
+        this.load.image('paw',         'pic2.png');
+        this.load.image('cloud1',      'pic3.png');
+        this.load.image('cloud2',      'pic4.png');
+        this.load.image('cloud3',      'pic5.png');
+        this.load.image('cloud4',      'pic6.png');
+        this.load.image('decoBread1',  'pic11.png');
+        this.load.image('decoBread2',  'pic12.png');
+        this.load.image('decoBread3',  'pic13.png');
+        this.load.image('decoCheese1', 'pic14.png');
+        this.load.image('decoCheese2', 'pic15.png');
+        this.load.image('decoCheese3', 'pic16.png');
+        this.load.image('platform',    'pic17.png');
+        this.load.image('hand',        'pic21.png');
+        this.load.image('cheese',      'pic22.png');
+        this.load.image('bread',       'pic23.png');
+        this.load.image('castle',      'pic24.png');
+        
+        this.load.audio('bgm',    'music1.mp3');
+        this.load.audio('music4', 'music4.mp3');
+      }
+
+      create() {
+        if (!this.textures.exists('fireworkParticle')) {
+          const p = this.make.graphics({x: 0, y: 0, add: false});
+          p.fillStyle(0xffffff, 1);
+          p.fillCircle(5, 5, 5);
+          p.generateTexture('fireworkParticle', 10, 10);
+          p.destroy();
+        }
+
+        if (!this.bgm) {
+          this.bgm = this.sound.add('bgm', { loop: true, volume: 0.4 });
+        }
+        if (!this.bgm.isPlaying) {
+          this.bgm.play();
+        }
+
+        this.health = MAX_HEALTH;
+        this.invulnUntil = 0;
+        this.levelComplete = false;
+        this.leftPressed = this.rightPressed = this.jumpPressed = this.attackPressed = false;
+        this.swayTime = 0;
+        this.attackCooldown = 0;
+
+        const level = LEVELS[this.currentLevel];
+
+        this.physics.world.setBounds(0, 0, WORLD_WIDTH, 600);
+        this.cameras.main.setBounds(0, 0, WORLD_WIDTH, 450);
+
+        this.add.rectangle(400, 225, 800, 450, level.skyColor).setScrollFactor(0);
+        this.add.rectangle(WORLD_WIDTH / 2, 420, WORLD_WIDTH, 60, 0x2b1d14); 
+
+        for (let i = 0; i < 15; i++) {
+          const x = Phaser.Math.Between(0, WORLD_WIDTH);
+          const r = Phaser.Math.Between(200, 400);
+          const color = this.currentLevel === 2 ? 0xE6A889 : 0x7CB342;
+          this.add.triangle(x, 390, 0, r, r, r, r/2, 0, color)
+            .setScrollFactor(0.3).setOrigin(0.5, 1).setAlpha(0.5);
+        }
+
+        const cloudKeys = ['cloud1', 'cloud2', 'cloud3', 'cloud4'];
+        for (let i = 0; i < 20; i++) {
+          const x = Phaser.Math.Between(-200, WORLD_WIDTH);
+          const y = Phaser.Math.Between(40, 200);
+          const key = Phaser.Utils.Array.GetRandom(cloudKeys);
+          this.add.image(x, y, key)
+            .setScrollFactor(0.15)
+            .setScale(Phaser.Math.FloatBetween(0.3, 0.6))
+            .setAlpha(Phaser.Math.FloatBetween(0.5, 0.9));
+        }
+
+        this.grounds = [];
+        level.ground.forEach(seg => {
+          const g = this.add.rectangle(seg.x, seg.y + 35, seg.w, 70, 0x8B5A2B);
+          this.physics.add.existing(g, true);
+          g.setData('minX', seg.x - seg.w/2 + 30); 
+          g.setData('maxX', seg.x + seg.w/2 - 30);
+          this.grounds.push(g);
+          this.add.rectangle(seg.x, seg.y + 5, seg.w, 10, 0x4CAF50); 
+        });
+
+        this.player = this.physics.add.sprite(100, 300, 'buh');
+        this.player.setDisplaySize(75, 60);
+        this.player.body.setSize(60, 45, true);
+        this.player.setBounce(0.1);
+        this.player.setCollideWorldBounds(true);
+        this.player.facing = 1;
+        this.physics.add.collider(this.player, this.grounds);
+
+        const decoKeys = ['decoBread1', 'decoBread2', 'decoBread3', 'decoCheese1', 'decoCheese2', 'decoCheese3'];
+        for (let i = 0; i < 20; i++) {
+          const x = Phaser.Math.Between(100, WORLD_WIDTH - 100);
+          this.add.image(x, 370, Phaser.Utils.Array.GetRandom(decoKeys))
+            .setOrigin(0.5, 1).setScale(0.12).setAlpha(0.7);
+        }
+
+        this.staticPlats = this.physics.add.staticGroup();
+        level.platforms.forEach(p => {
+          const plat = this.staticPlats.create(p.x, p.y, 'platform');
+          plat.setDisplaySize(p.w, 30);
+          plat.refreshBody(); 
+        });
+        this.physics.add.collider(this.player, this.staticPlats);
+
+        this.breakables = this.physics.add.staticGroup();
+        level.breakables.forEach(p => {
+          const plat = this.breakables.create(p.x, p.y, 'platform');
+          plat.setDisplaySize(p.w, 25).setTint(0xCD853F);
+          plat.refreshBody();
+          plat.setData('isBreaking', false);
+        });
+        this.physics.add.collider(this.player, this.breakables, (player, plat) => {
+          if (player.body.touching.down && plat.body.touching.up) {
+            if (!plat.getData('isBreaking')) {
+              plat.setData('isBreaking', true);
+              this.tweens.add({
+                targets: plat,
+                x: plat.x + 3, duration: 50, yoyo: true, repeat: 6,
+                onComplete: () => { plat.destroy(); }
+              });
+            }
+          }
+        });
+
+        // --- Движущиеся платформы (ПОЛНОСТЬЮ ИСПРАВЛЕНЫ) ---
+        this.movingPlats = this.physics.add.group({ allowGravity: false, immovable: true });
+        level.movingPlatforms.forEach(p => {
+          // Создаем идеальный невидимый физический прямоугольник
+          const platBody = this.add.rectangle(p.x, p.y, p.w, 30, 0x000000, 0);
+          this.physics.add.existing(platBody);
+          platBody.body.setAllowGravity(false);
+          platBody.body.setImmovable(true);
+          
+          // Создаем визуальную картинку и накладываем ее поверх
+          const platImg = this.add.image(p.x, p.y, 'platform').setDisplaySize(p.w, 30);
+          
+          platBody.setData('img', platImg);
+          platBody.setData('prevX', p.x);
+          platBody.setData('prevY', p.y);
+          
+          this.movingPlats.add(platBody); 
+          
+          // Твиним (двигаем) ОБА объекта одновременно
+          const tweenConfig = { 
+            targets: [platBody, platImg], 
+            yoyo: true, 
+            repeat: -1, 
+            duration: p.speed || 2000, 
+            ease: 'Sine.easeInOut' 
+          };
+          if (p.axis === 'y') tweenConfig.y = p.y + (p.range || 100);
+          else tweenConfig.x = p.x + (p.range || 150);
+          
+          this.tweens.add(tweenConfig);
+        });
+        this.physics.add.collider(this.player, this.movingPlats);
+
+        this.hands = this.physics.add.group();
+        level.hands.forEach(s => {
+          const h = this.hands.create(s.x, s.y, 'hand');
+          h.setDisplaySize(80, 80);
+          h.body.setSize(70, 70, true);
+          h.setCollideWorldBounds(true);
+          h.setData('hp', 2);
+          
+          let currentSeg = null;
+          level.ground.forEach(seg => {
+             if (s.x >= seg.x - seg.w/2 && s.x <= seg.x + seg.w/2) currentSeg = seg;
+          });
+          if (currentSeg) {
+             h.setData('minX', currentSeg.x - currentSeg.w/2 + 30);
+             h.setData('maxX', currentSeg.x + currentSeg.w/2 - 30);
+          }
+        });
+        this.physics.add.collider(this.hands, this.grounds);
+        this.physics.add.overlap(this.player, this.hands, this.onHit, null, this);
+
+        this.flyingHands = this.physics.add.group();
+        level.flyingHands.forEach(s => {
+          const fh = this.flyingHands.create(s.x, s.y, 'hand');
+          fh.setDisplaySize(80, 80);
+          fh.body.setSize(70, 70, true);
+          fh.body.setAllowGravity(false);
+          fh.setData('startY', s.y);
+          fh.setData('rangeY', s.rangeY || 80);
+          fh.setData('hp', 2);
+          
+          fh.balloon = this.add.circle(s.x, s.y - 50, 18, 0xFF0000);
+          fh.balloon.setStrokeStyle(2, 0x990000);
+          fh.balloon.setDepth(-1);
+          fh.on('destroy', () => { if (fh.balloon) fh.balloon.destroy(); });
+        });
+        this.physics.add.overlap(this.player, this.flyingHands, this.onHit, null, this);
+
+        this.foods = this.physics.add.group();
+        level.foods.forEach(s => {
+          const f = this.foods.create(s.x, s.y, s.type);
+          const scale = 48 / Math.max(f.width, f.height);
+          f.setScale(scale);
+          f.body.setAllowGravity(false);
+        });
+        this.physics.add.overlap(this.player, this.foods, this.collectFood, null, this);
+
+        const fx = WORLD_WIDTH - 150;
+        const isLast = this.currentLevel === LEVELS.length - 1;
+        if (isLast) {
+          const castle = this.add.image(fx, GROUND_TOP + 5, 'castle').setOrigin(0.5, 1);
+          castle.setScale(300 / castle.height);
+        } else {
+          this.drawFlag(this, fx);
+        }
+        const finishZone = this.add.rectangle(fx, GROUND_TOP - 100, 250, 300, 0x000000, 0);
+        this.physics.add.existing(finishZone, true);
+        this.physics.add.overlap(this.player, finishZone, this.onFinish, null, this);
+
+        this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
+        this.cursors = this.input.keyboard.createCursorKeys();
+
+        this.createButton(this, 70, 390, '◀', () => this.leftPressed = true, () => this.leftPressed = false);
+        this.createButton(this, 160, 390, '▶', () => this.rightPressed = true, () => this.rightPressed = false);
+        this.createButton(this, 115, 300, '↑', () => this.jumpPressed = true, () => this.jumpPressed = false);
+        this.pawBtn = this.createButton(this, 720, 390, '🐾', () => this.attackPressed = true, () => this.attackPressed = false, 45);
+
+        this.add.rectangle(720, 320, 80, 12, 0x000000, 0.8).setScrollFactor(0);
+        this.cooldownBarFill = this.add.rectangle(680, 320, 80, 8, 0x00FF00).setOrigin(0, 0.5).setScrollFactor(0);
+
+        this.add.text(400, 25, `Локация ${this.currentLevel + 1}: ${level.name}`, {
+          fontSize: '22px', fill: '#fff', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
+        }).setOrigin(0.5).setScrollFactor(0);
+
+        this.hearts = [];
+        for (let i = 0; i < MAX_HEALTH; i++) {
+          this.hearts.push(
+            this.add.text(30 + i * 35, 30, '♥', { fontSize: '28px', fill: '#ff3355' }).setScrollFactor(0)
+          );
+        }
+      }
+
+      drawFlag(scene, fx) {
+        scene.add.rectangle(fx, GROUND_TOP - 100, 8, 200, 0xFFFFFF);
+        scene.add.rectangle(fx + 40, GROUND_TOP - 170, 80, 50, 0xFF3355);
+        scene.add.text(fx, GROUND_TOP - 240, '🏁', { fontSize: '40px' }).setOrigin(0.5);
+      }
+
+      onHit(playerObj, hand) {
+        if (this.levelComplete) return;
+        if (this.time.now < this.invulnUntil) return;
+
+        const dir = playerObj.x < hand.x ? -1 : 1;
+        this.tweens.add({
+          targets: hand, angle: dir * -25, duration: 120, yoyo: true,
+          onComplete: () => { if (hand.active) hand.angle = 0; }
+        });
+
+        this.health--;
+        this.updateHearts();
+        this.invulnUntil = this.time.now + 1200;
+        playerObj.setVelocity(dir * 300, -300);
+        playerObj.setTint(0xff0000);
+        this.time.delayedCall(300, () => playerObj.clearTint());
+        if (this.health <= 0) {
+          this.time.delayedCall(500, () => this.scene.restart({ level: this.currentLevel }));
+        }
+      }
+
+      collectFood(playerObj, food) {
+        if (this.levelComplete) return;
+        if (this.health >= MAX_HEALTH) return;
+        
+        this.health++;
+        this.updateHearts();
+        
+        this.tweens.add({
+          targets: food, y: food.y - 50, alpha: 0, scale: food.scale * 1.5, duration: 300,
+          onComplete: () => food.destroy()
+        });
+
+        playerObj.setTint(0x00ff00);
+        this.time.delayedCall(200, () => playerObj.clearTint());
+      }
+
+      spawnFirework() {
+        const x = Phaser.Math.Between(50, 750);
+        const y = Phaser.Math.Between(50, 300);
+        const colors = [0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0xff00ff, 0x00ffff, 0xffa500];
+        
+        const particles = this.add.particles(x, y, 'fireworkParticle', {
+          speed: { min: 100, max: 250 }, angle: { min: 0, max: 360 },
+          scale: { start: 1, end: 0 }, alpha: { start: 1, end: 0 },
+          lifespan: 1500, gravityY: 100, quantity: 40,
+          tint: Phaser.Utils.Array.GetRandom(colors), emitting: false
+        }).setScrollFactor(0);
+
+        particles.explode(40);
+        this.time.delayedCall(2000, () => particles.destroy());
+      }
+
+      onFinish() {
+        if (this.levelComplete) return;
+        this.levelComplete = true;
+        this.player.setVelocity(0, 0);
+        this.player.body.moves = false;
+
+        const isLast = this.currentLevel === LEVELS.length - 1;
+
+        if (isLast) {
+          if (this.bgm) this.bgm.stop();
+          if (!this.sound.get('music4')) {
+            this.victoryBgm = this.sound.add('music4', { loop: true, volume: 0.6 });
+            this.victoryBgm.play();
+          } else {
+            this.sound.play('music4', { loop: true, volume: 0.6 });
+          }
+
+          this.fireworkTimer = this.time.addEvent({
+            delay: 250, callback: this.spawnFirework, callbackScope: this, loop: true
+          });
+
+          this.add.rectangle(400, 225, 800, 450, 0x000000, 0.88).setScrollFactor(0);
+          this.add.text(400, 70, '👑', { fontSize: '60px' }).setOrigin(0.5).setScrollFactor(0);
+          this.add.text(400, 140, 'Главный Буханк!', { fontSize: '32px', fill: '#FFD700', fontStyle: 'bold' }).setOrigin(0.5).setScrollFactor(0);
+          this.add.text(400, 185, 'Все попошлёпперы и попожмякеры повержены!', { fontSize: '15px', fill: '#fff' }).setOrigin(0.5).setScrollFactor(0);
+          this.add.text(400, 320, GIFT_TEXT, { fontSize: '19px', fill: '#fff', align: 'center', lineSpacing: 8 }).setOrigin(0.5).setScrollFactor(0);
+        } else {
+          this.add.rectangle(400, 225, 800, 450, 0x000000, 0.75).setScrollFactor(0);
+          this.add.text(400, 160, `Локация ${this.currentLevel + 1} пройдена! 🏆`, { fontSize: '30px', fill: '#fff', fontStyle: 'bold' }).setOrigin(0.5).setScrollFactor(0);
+          this.add.text(400, 220, `Добро пожаловать в:\n${LEVELS[this.currentLevel + 1].name}`, { fontSize: '20px', fill: '#ddd', align: 'center' }).setOrigin(0.5).setScrollFactor(0);
+          this.add.text(400, 300, 'Загрузка...', { fontSize: '16px', fill: '#aaa' }).setOrigin(0.5).setScrollFactor(0);
+
+          this.time.delayedCall(2500, () => {
+            this.scene.restart({ level: this.currentLevel + 1 });
+          });
+        }
+      }
+
+      updateHearts() {
+        this.hearts.forEach((h, i) => h.setAlpha(i < this.health ? 1 : 0.2));
+      }
+
+      createButton(scene, x, y, label, onDown, onUp, radius = 35) {
+        const btn = scene.add.circle(x, y, radius, 0x333333, 0.7).setScrollFactor(0).setInteractive();
+        scene.add.text(x, y, label, { fontSize: '24px', fill: '#fff' }).setOrigin(0.5).setScrollFactor(0);
+        btn.on('pointerdown', onDown);
+        btn.on('pointerup', onUp);
+        btn.on('pointerout', onUp);
+        return btn;
+      }
+
+      update(time, delta) {
+        if (this.levelComplete) return;
+
+        if (this.player.y > 500) {
+          this.scene.restart({ level: this.currentLevel });
+          return;
+        }
+
+        if (time < this.attackCooldown) {
+          const progress = 1 - (this.attackCooldown - time) / 2000;
+          this.cooldownBarFill.width = 80 * progress;
+          this.cooldownBarFill.fillColor = 0xFFA500;
+          this.pawBtn.setAlpha(0.4);
+        } else {
+          this.cooldownBarFill.width = 80;
+          this.cooldownBarFill.fillColor = 0x00FF00;
+          this.pawBtn.setAlpha(1);
+        }
+
+        const moving = (this.leftPressed || this.cursors.left.isDown || this.rightPressed || this.cursors.right.isDown);
+
+        if (this.cursors.left.isDown || this.leftPressed) {
+          this.player.setVelocityX(-200);
+          this.player.facing = -1;
+          this.player.setFlipX(true);
+        } else if (this.cursors.right.isDown || this.rightPressed) {
+          this.player.setVelocityX(200);
+          this.player.facing = 1;
+          this.player.setFlipX(false);
+        } else {
+          this.player.setVelocityX(0);
+        }
+
+        const onGround = this.player.body.blocked.down || this.player.body.touching.down;
+        if ((this.cursors.up.isDown || this.jumpPressed) && onGround) {
+          this.player.setVelocityY(-500);
+          this.jumpPressed = false;
+        }
+
+        if (moving && onGround) {
+          this.swayTime += delta;
+          this.player.setAngle(Math.sin(this.swayTime * 0.008) * 8);
+        } else {
+          this.swayTime = 0;
+          this.player.setAngle(0);
+        }
+
+        this.movingPlats.children.iterate(p => {
+          if (!p.active) return;
+          if (this.player.body.touching.down && p.body.touching.up) {
+            this.player.x += p.x - p.getData('prevX');
+            this.player.y += p.y - p.getData('prevY');
+          }
+          p.setData('prevX', p.x);
+          p.setData('prevY', p.y);
+        });
+
+        this.hands.children.iterate(h => {
+          if (!h || !h.active) return;
+          const dx = this.player.x - h.x;
+          let vx = 0;
+          
+          if (Math.abs(dx) < 400) {
+            vx = dx > 0 ? 70 : -70;
+          }
+          
+          if (vx > 0 && h.x >= h.getData('maxX')) vx = 0;
+          else if (vx < 0 && h.x <= h.getData('minX')) vx = 0;
+
+          h.setVelocityX(vx);
+          // ИСПРАВЛЕНО: Теперь руки смотрят ладонью вперед
+          if (vx !== 0) h.setFlipX(vx > 0);
+        });
+
+        this.flyingHands.children.iterate(fh => {
+          if (!fh || !fh.active) return;
+          
+          fh.y = fh.getData('startY') + Math.sin(time * 0.003) * fh.getData('rangeY');
+          
+          if (fh.balloon) {
+            fh.balloon.x = fh.x;
+            fh.balloon.y = fh.y - 50;
+            fh.balloon.x += Math.cos(time * 0.005) * 5;
+          }
+          
+          const dx = this.player.x - fh.x;
+          
+          if (Math.abs(dx) < 300 && Math.abs(dx) > 15) {
+             fh.x += Math.sign(dx) * 0.5;
+             fh.setFlipX(dx > 0);
+             fh.body.updateFromGameObject(); 
+          }
+        });
+
+        if (this.attackPressed) {
+          this.attackPressed = false;
+          
+          if (time > this.attackCooldown) {
+            this.attackCooldown = time + 2000;
+            this.sound.play('music3');
+
+            const ax = this.player.x + this.player.facing * 55;
+            const ay = this.player.y;
+            
+            const paw = this.add.image(ax, ay, 'paw').setDisplaySize(60, 60);
+            paw.setAngle(this.player.facing === 1 ? 90 : -90);
+            this.time.delayedCall(150, () => paw.destroy());
+
+            const toHit = [];
+            
+            this.hands.children.iterate(h => {
+              if (!h || !h.active) return;
+              if (Math.abs(h.x - ax) < 60 && Math.abs(h.y - ay) < 60) toHit.push(h);
+            });
+
+            this.flyingHands.children.iterate(fh => {
+              if (!fh || !fh.active) return;
+              if (Math.abs(fh.x - ax) < 60 && Math.abs(fh.y - ay) < 60) toHit.push(fh);
+            });
+
+            toHit.forEach(h => {
+              let hp = h.getData('hp') - 1;
+              
+              const bang = this.add.text(h.x, h.y, 'BANG!', {
+                fontSize: '24px', fill: '#FF0000', fontStyle: 'bold', stroke: '#FFF', strokeThickness: 4
+              }).setOrigin(0.5);
+              
+              this.tweens.add({
+                targets: bang, y: bang.y - 40, alpha: 0, scale: 1.5, duration: 300,
+                onComplete: () => bang.destroy()
+              });
+
+              if (hp <= 0) {
+                if (h.balloon) h.balloon.destroy();
+                h.destroy();
+              } else {
+                h.setData('hp', hp);
+                h.setTint(0xff0000);
+                this.time.delayedCall(200, () => { if (h.active) h.clearTint(); });
+              }
+            });
+          }
+        }
+      }
+    }
+
+    const config = {
+      type: Phaser.AUTO,
+      width: 800,
+      height: 450,
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      physics: { default: 'arcade', arcade: { gravity: { y: 1000 }, debug: false } },
+      scene: [IntroScene, GameScene]
+    };
+
+    new Phaser.Game(config);
+  </script>
+</body>
+</html>
